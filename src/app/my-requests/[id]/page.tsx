@@ -1,55 +1,45 @@
 import { redirect } from 'next/navigation'
-import { CalendarDays, ClipboardList, Clock, FlaskConical, Sparkles, Users } from 'lucide-react'
+import { Ban, CalendarPlus } from 'lucide-react'
+import { cancelRequestAction } from '@/actions/requests'
 import { AppShell } from '@/components/app-shell'
-import { StatusChip } from '@/components/ui'
+import { ConfirmButton } from '@/components/confirm-button'
+import { Details, Documents, History } from '@/components/request-details'
+import { UploadDocument } from '@/components/upload-document'
+import { Notice, StatusChip } from '@/components/ui'
 import { requireRole } from '@/lib/auth'
-import { formatDateTime, formatLongDate, slotLabel, STATUS_LABEL, TYPE_LABEL } from '@/lib/domain/labels'
+import { formatDateTime, formatLongDate, isoWeekday, slotLabel, slotStarted, TYPE_LABEL } from '@/lib/domain/labels'
 import { createClient } from '@/lib/supabase/server'
+import { listCulturalBlocks } from '@/services/availability'
 import { listTimeSlots } from '@/services/labs'
 import { getRequestDetail } from '@/services/requests'
-import { CancelButton } from './cancel-button'
 
 export default async function RequestDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireRole('professor')
   const { id } = await params
   const db = await createClient()
-  const detail = await getRequestDetail(db, id)
+  const [detail, slots, cultural] = await Promise.all([getRequestDetail(db, id), listTimeSlots(db), listCulturalBlocks(db)])
   // RLS returns nothing for other professors' requests: indistinguishable from "not found" on purpose
   if (!detail || detail.request.requester_id !== user.id) redirect('/restricted?from=own')
-  const { request: r, history } = detail
-  const slots = await listTimeSlots(db)
+  const { request: r, history, documents } = detail
   const slot = slots.find((s) => s.id === r.slot_id)!
-  const Row = ({ k, v, icon }: { k: string; v: string; icon: React.ReactNode }) => <div className="flex gap-3 border-b border-gray-100 py-3 last:border-0"><span className="mt-0.5 text-gray-400">{icon}</span><div><dt className="text-xs text-gray-500">{k}</dt><dd className="text-sm font-medium">{v}</dd></div></div>
-
+  const block = cultural.find((c) => c.weekday === isoWeekday(r.date) && c.slot_id === r.slot_id)
+  const needs = r.status === 'pending' && documents.length === 0 && (r.justification_note || block)
   return (
     <AppShell contentWidth="narrow" user={user} title={r.code} back="/my-requests">
-      <div className="m-4 flex items-start justify-between rounded-2xl bg-white p-4 shadow-sm">
-        <div><p className="text-xs text-gray-500">Estado actual</p><StatusChip status={r.status} /></div>
-        <div className="text-right"><p className="text-xs text-gray-500">Registrada</p><p className="text-sm font-medium">{formatDateTime(r.created_at)}</p></div>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
+        <div><h2 className="text-xl font-bold">{r.lab.name}</h2><p className="text-sm text-gray-600">{formatLongDate(r.date)}, {slotLabel(slot)}</p></div><StatusChip status={r.status} />
       </div>
-      {r.status === 'rejected' && r.rejection_reason && (
-        <div className="mx-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800" data-testid="rejection-reason"><p className="font-semibold">Motivo del rechazo</p><p>{r.rejection_reason}</p></div>
-      )}
-      <h2 className="mx-4 mt-5 font-semibold">Datos de la solicitud</h2>
-      <dl className="mx-4 mt-2 rounded-2xl bg-white px-4 shadow-sm">
-        <Row icon={<FlaskConical size={16} />} k="Laboratorio" v={`${r.lab.name} · ${r.lab.code}`} />
-        <Row icon={<CalendarDays size={16} />} k="Fecha" v={formatLongDate(r.date)} />
-        <Row icon={<Clock size={16} />} k="Horario" v={slotLabel(slot)} />
-        <Row icon={<Sparkles size={16} />} k="Tipo de reserva" v={TYPE_LABEL[r.reservation_type]} />
-        <Row icon={<Users size={16} />} k="Asistentes" v={`${r.attendees} de ${r.lab.capacity} personas`} />
-        <Row icon={<ClipboardList size={16} />} k="Motivo" v={r.reason} />
-      </dl>
-      <h2 className="mx-4 mt-5 font-semibold">Seguimiento</h2>
-      <ol className="mx-4 mt-2 space-y-2" data-testid="history">
-        {history.map((h) => (
-          <li key={h.id} className="rounded-xl bg-white p-3 text-sm shadow-sm">
-            <span className="font-medium">{STATUS_LABEL[h.to_status]}</span>
-            <span className="ml-2 text-xs text-gray-500">{formatDateTime(h.changed_at)}</span>
-            {h.reason && <p className="text-xs text-gray-600">{h.reason}</p>}
-          </li>
-        ))}
-      </ol>
-      {(r.status === 'pending' || r.status === 'approved') && <div className="mx-4 mt-4"><CancelButton id={r.id} /></div>}
+      {r.rejection_reason && <div className="m-4" data-testid="rejection-reason"><Notice tone="error" title="Motivo del rechazo">{r.rejection_reason}</Notice></div>}
+      {needs && <div className="m-4"><Notice tone="warning" title="Falta un documento de respaldo">{r.justification_note ?? `Ocupa el bloque «${block!.label}»: adjunta la autorización para que se pueda aprobar.`}</Notice></div>}
+      {r.status === 'approved' && <div className="px-4 pt-4"><a href={`/my-requests/${id}/calendario`} className="btn btn-primary" download><CalendarPlus size={18} aria-hidden="true" />Agregar a mi calendario</a><p className="field-hint">Incluye recordatorios un día y 15 minutos antes.</p></div>}
+      <h2 className="mt-5 px-4 font-bold">Datos de la solicitud</h2>
+      <Details rows={[['Tipo de reserva', TYPE_LABEL[r.reservation_type]], ['Asistentes', `${r.attendees} de ${r.lab.capacity} personas`], ['Registrada', formatDateTime(r.created_at)], ['Motivo', r.reason]]} />
+      <h2 className="mt-5 px-4 font-bold">Documentos de respaldo</h2>
+      {documents.length > 0 ? <Documents items={documents} /> : r.status !== 'pending' && <p className="px-4 pt-1 text-sm text-gray-600">No adjuntaste documentos.</p>}
+      {r.status === 'pending' && documents.length < 3 && <div className="px-4 pt-3"><UploadDocument requestId={r.id} /></div>}
+      <h2 className="mt-5 px-4 font-bold">Seguimiento</h2>
+      <History items={history} />
+      {(r.status === 'pending' || (r.status === 'approved' && !slotStarted(r.date, slot.end_time))) && <div className="px-4 pb-4"><ConfirmButton action={cancelRequestAction} values={{ id: r.id }} label="Cancelar solicitud" title={`Cancelar ${r.code}`} confirm="Sí, cancelar" success="Solicitud cancelada" icon={<Ban size={16} aria-hidden="true" />}>El horario quedará libre para otras personas. Si cambias de idea, tendrás que enviar una solicitud nueva.</ConfirmButton></div>}
     </AppShell>
   )
 }

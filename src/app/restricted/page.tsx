@@ -9,7 +9,7 @@ export default async function RestrictedPage({ searchParams }: { searchParams: P
   return (
     <AppShell contentWidth="narrow" user={user} title="Acceso restringido" hideNav back="/modules">
       <EmptyState icon={<Lock size={26} />} title="No tienes permisos para esta sección">
-        {from === 'admin' ? 'Solo los usuarios autorizados como administradores pueden gestionar y cambiar el estado de las solicitudes.' : 'Solo puedes consultar tus propias solicitudes.'}
+        {from === 'admin' ? 'Esta sección es solo para administradores del sistema.' : from === 'staff' ? 'Solo gestores y administradores pueden administrar laboratorios, horarios y reservas.' : 'Solo puedes consultar tus propias solicitudes.'}
       </EmptyState>
       <div className="flex justify-center"><BackLink href="/modules">Volver al inicio</BackLink></div>
     </AppShell>

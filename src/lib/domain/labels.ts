@@ -9,7 +9,8 @@ export const SLOT_STATUS_LABEL: Record<SlotStatus, string> = {
 export const TYPE_LABEL: Record<ReservationType, string> = {
   class_recovery: 'Clase de recuperación', exam: 'Examen', cultural_event: 'Evento cultural', other: 'Otro',
 }
-export const ROLE_LABEL: Record<Role, string> = { student: 'Estudiante', professor: 'Docente', admin: 'Administrador' }
+export const ROLE_LABEL: Record<Role, string> = { student: 'Estudiante', professor: 'Docente', lab_manager: 'Gestor de laboratorios', admin: 'Administrador del sistema' }
+export const isStaff = (role: Role | undefined) => role === 'admin' || role === 'lab_manager'
 export const RESERVATION_TYPES = Object.keys(TYPE_LABEL) as ReservationType[]
 
 const hhmm = (t: string) => t.slice(0, 5)
@@ -48,3 +49,17 @@ export function isValidIsoDate(s: string | undefined): s is string {
   const date = new Date(s + 'T12:00:00Z')
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === s
 }
+
+export const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] as const
+/** ISO weekday: 1 = Monday … 7 = Sunday. */
+export const isoWeekday = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay() || 7
+/** Reservations and availability can be consulted this many days ahead. */
+export const MAX_DAYS_AHEAD = 180
+export function clampDate(value: string | undefined, today: string): string {
+  return isValidIsoDate(value) && value >= today && value <= addDays(today, MAX_DAYS_AHEAD) ? value : today
+}
+/** First day of the 14-day strip that contains `selected`. */
+export const stripStart = (selected: string, today: string) => (selected <= addDays(today, 13) ? today : addDays(selected, -3))
+export const formatSize = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
+/** True when `time` on `date` has already passed in Ecuador. */
+export const slotStarted = (date: string, time: string, now = new Date()) => new Date(`${date}T${time.slice(0, 5)}:00-05:00`) <= now

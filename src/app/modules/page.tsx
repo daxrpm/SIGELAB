@@ -20,7 +20,7 @@ export default async function ModulesPage() {
     </div>
   )
   return (
-    <AppShell user={user} title="Módulos" back={false} hideNav>
+    <AppShell user={user} title="Módulos" bare>
       <div className="space-y-4 p-4">
         <div className="flex items-center gap-3 rounded-xl border border-gray-100 bg-white p-4">
           <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-brand/60 text-brand"><Network size={26} /></span>
@@ -36,7 +36,7 @@ export default async function ModulesPage() {
         </Link>
         {row('Solicitudes de soporte', <Headset size={20} />, 'bg-pink-50 text-pink-500')}
         </div>
-        <p className="rounded-lg bg-white p-3 text-xs text-gray-500">Toca <b>Gestión de espacios</b> para abrir el módulo de laboratorios. Los demás módulos pertenecen a los otros grupos.</p>
+        <p className="rounded-lg bg-white p-3 text-xs text-gray-500">Selecciona <b>Gestión de espacios</b> para abrir el módulo de laboratorios. Los demás módulos pertenecen a los otros grupos.</p>
       </div>
     </AppShell>
   )

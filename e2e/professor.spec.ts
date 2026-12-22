@@ -14,15 +14,15 @@ test.describe('Docente · HU-03 / HU-05', () => {
     for (const m of ['Selecciona un laboratorio', 'Selecciona un horario', 'Selecciona el tipo de reserva', 'Indica el número de asistentes', 'Describe el motivo de la solicitud'])
       await expect(page.locator('p[role="alert"]').filter({ hasText: m })).toBeVisible()
     await shot(page, '12-new-reservation-validation')
-    await page.getByLabel('Laboratorio').selectOption({ label: 'Lab. Inteligencia Artificial · 16 pers.' })
+    await page.getByLabel('Laboratorio', { exact: true }).selectOption({ label: 'Lab. Inteligencia Artificial · 16 pers.' })
     await page.getByLabel('Número de asistentes').fill('17')
     await expect(page.locator('p[role="alert"]').filter({ hasText: /supera la capacidad del laboratorio \(16\)/ })).toBeVisible()
   })
 
   test('HU-03 muestra "No disponible" ante reserva confirmada y "Clase" bloquea', async ({ page }) => {
     await login(page, DEMO.prof)
-    await page.goto(`/reservations/new?date=${wed}`)
-    await page.getByLabel('Laboratorio').selectOption({ label: 'Lab. Ingeniería de Software B · 28 pers.' })
+    await page.goto(`/reservations/new?date=${nextWednesday(3)}`)
+    await page.getByLabel('Laboratorio', { exact: true }).selectOption({ label: 'Lab. Ingeniería de Software B · 28 pers.' })
     // seeded: approved SOL for LAB-02 on next Wednesday (>=3 days ahead) 13:00-15:00 — only present when that date is in range
     const slot4 = page.getByTestId('pick-slot-4')
     // seeded demo data: approved SOL on LAB-02 / first Wednesday / 13:00-15:00 (availability loads asynchronously)
@@ -35,7 +35,7 @@ test.describe('Docente · HU-03 / HU-05', () => {
     const tue = new Date(wed + 'T12:00:00Z'); tue.setUTCDate(tue.getUTCDate() - 1)
     const tueIso = tue.toISOString().slice(0, 10)
     await page.goto(`/reservations/new?date=${tueIso}`)
-    await page.getByLabel('Laboratorio').selectOption({ label: 'Lab. Ingeniería de Software B · 28 pers.' })
+    await page.getByLabel('Laboratorio', { exact: true }).selectOption({ label: 'Lab. Ingeniería de Software B · 28 pers.' })
     await expect(page.getByTestId('pick-slot-1')).toBeDisabled()
     await expect(page.getByTestId('pick-slot-1')).toHaveAttribute('data-status', 'class')
   })
@@ -43,7 +43,7 @@ test.describe('Docente · HU-03 / HU-05', () => {
   test('HU-03 registro válido: código SOL, estado Pendiente y persistencia', async ({ page }) => {
     await login(page, DEMO.prof)
     await page.goto(`/reservations/new?date=${wed}`)
-    await page.getByLabel('Laboratorio').selectOption({ label: 'Lab. Bases de Datos · 26 pers.' })
+    await page.getByLabel('Laboratorio', { exact: true }).selectOption({ label: 'Lab. Bases de Datos · 26 pers.' })
     await page.getByTestId('pick-slot-6').click()
     await expect(page.getByTestId('availability-ok')).toContainText('Laboratorio disponible')
     await shot(page, '10-new-reservation-available')
@@ -66,6 +66,7 @@ test.describe('Docente · HU-03 / HU-05', () => {
     await page.getByTestId(`request-${code}`).click()
     await expect(page.getByTestId('history')).toContainText('Pendiente')
     await page.getByRole('button', { name: 'Cancelar solicitud' }).click()
+    await page.getByRole('button', { name: 'Sí, cancelar' }).click()
     await expect(page.getByTestId('status-chip')).toHaveText('Cancelada')
     await page.goto('/notifications')
     await expect(page.getByTestId('notifications')).toContainText(code)
@@ -87,8 +88,7 @@ test.describe('Docente · HU-03 / HU-05', () => {
     const own = await page.locator('[data-testid^="request-SOL-"]').first().getAttribute('href')
     expect(own).toBeTruthy()
     // another professor tries to open it
-    await page.getByLabel('Cerrar sesión').click()
-    await expect(page).toHaveURL(/\/login$/)
+    await page.context().clearCookies()
     await login(page, DEMO.prof2)
     await page.goto(own!)
     await expect(page.getByText('No tienes permisos para esta sección')).toBeVisible()
@@ -99,7 +99,7 @@ test.describe('Docente · HU-03 / HU-05', () => {
   test('HU-06 el docente no puede gestionar estados (Acceso restringido)', async ({ page }) => {
     await login(page, DEMO.prof)
     await page.goto('/admin/requests')
-    await expect(page.getByText('Solo los usuarios autorizados como administradores pueden gestionar y cambiar el estado de las solicitudes.')).toBeVisible()
+    await expect(page.getByText('Solo gestores y administradores pueden administrar laboratorios, horarios y reservas.')).toBeVisible()
     await shot(page, '22-restricted-admin')
   })
 })

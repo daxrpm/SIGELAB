@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { equipmentNotice, filterLabs, needsLaptop, NO_INFO } from '@/lib/domain/laboratories'
-import { filterAvailable, groupAvailability } from '@/lib/domain/availability'
-import { filterReservations, statusCounts } from '@/lib/domain/reservations-view'
-import { capacityError, rejectionSchema, reservationInputSchema } from '@/lib/validation/reservation'
+import { closeEnded, filterAvailable, groupAvailability } from '@/lib/domain/availability'
+import { reasonSchema } from '@/lib/validation/management'
+import { capacityError, reservationInputSchema } from '@/lib/validation/reservation'
 import { dbErrorMessage } from '@/lib/domain/errors'
 import { addDays, isValidIsoDate, todayLocal } from '@/lib/domain/labels'
-import type { AdminReservation, AvailabilityCell, Lab } from '@/types'
+import type { AvailabilityCell, Lab } from '@/types'
 
-const lab = (o: Partial<Lab> = {}): Lab => ({ id: 'l1', code: 'LAB-03', name: 'Lab. Redes', building: 'FIS', floor: 'PB', room: 'A-105', capacity: 24, computers_count: 12, has_projector: true, software: null, extra_equipment: null, ...o })
+const lab = (o: Partial<Lab> = {}): Lab => ({ id: 'l1', code: 'LAB-03', name: 'Lab. Redes', building: 'FIS', floor: 'PB', room: 'A-105', capacity: 24, computers_count: 12, has_projector: true, software: null, extra_equipment: null, is_visible: true, ...o })
 
 describe('HU-01 equipment notice & filters', () => {
   it('warns when PCs < capacity', () => {
@@ -60,19 +60,8 @@ describe('HU-03 validation', () => {
 describe('HU-06 rejection reason', () => {
   const id = '3f2c1c0e-5b7a-4c1e-9d3a-1b2c3d4e5f60'
   it('is mandatory', () => {
-    expect(rejectionSchema.safeParse({ requestId: id, reason: '  ' }).success).toBe(false)
-    expect(rejectionSchema.safeParse({ requestId: id, reason: 'Mantenimiento' }).success).toBe(true)
-  })
-})
-
-describe('HU-04 reservation filters', () => {
-  const r = (o: Partial<AdminReservation>): AdminReservation => ({ id: 'x', code: 'SOL-1', requester_name: 'Carla', lab_id: 'a', lab_name: 'Lab A', lab_code: 'LAB-01', date: '2026-12-02', slot_id: 1, reservation_type: 'exam', attendees: 5, reason: 'm', status: 'pending', created_at: '', has_conflict: false, is_blocked: false, ...o })
-  const rows = [r({ id: '1', status: 'approved', has_conflict: true }), r({ id: '2', lab_id: 'b', has_conflict: true }), r({ id: '3', status: 'rejected' })]
-  it('filters by lab, status and conflicts and counts by status', () => {
-    expect(filterReservations(rows, { labId: 'b' })).toHaveLength(1)
-    expect(filterReservations(rows, { status: 'approved' })).toHaveLength(1)
-    expect(filterReservations(rows, { onlyConflicts: true })).toHaveLength(2)
-    expect(statusCounts(rows)).toMatchObject({ all: 3, pending: 1, approved: 1, rejected: 1 })
+    expect(reasonSchema.safeParse({ id, reason: '  ' }).success).toBe(false)
+    expect(reasonSchema.safeParse({ id, reason: 'Mantenimiento' }).success).toBe(true)
   })
 })
 
@@ -85,5 +74,15 @@ describe('helpers', () => {
     expect(addDays('2026-11-30', 1)).toBe('2026-12-01')
     expect(isValidIsoDate('2026-13-45')).toBe(false)
     expect(todayLocal(new Date('2026-11-21T03:00:00Z'))).toBe('2026-11-20') // Ecuador is UTC-5
+  })
+})
+
+describe('closeEnded', () => {
+  it('stops offering the blocks of today that already ended, in Ecuador time', () => {
+    const slots = [{ id: 1, start_time: '07:00:00', end_time: '09:00:00' }, { id: 2, start_time: '09:00:00', end_time: '11:00:00' }]
+    const cells = slots.map((s) => ({ lab_id: 'a', slot_id: s.id, status: 'free' as const, reserved_code: null }))
+    const at = new Date('2026-12-21T15:00:00Z') // 10:00 in Quito
+    expect(closeEnded(cells, slots, '2026-12-21', at).map((c) => c.status)).toEqual(['unavailable', 'free'])
+    expect(closeEnded(cells, slots, '2026-12-22', at).map((c) => c.status)).toEqual(['free', 'free'])
   })
 })

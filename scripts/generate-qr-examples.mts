@@ -4,11 +4,11 @@ import { join } from 'node:path'
 
 const output = join(process.cwd(), 'public', 'qr')
 const examples = [
-  { file: 'lab-01', title: 'Ingeniería de Software A', payload: 'SIGELAB:LAB:LAB-01', expected: 'Abre LAB-01' },
-  { file: 'lab-03', title: 'Redes y Conectividad', payload: 'SIGELAB:LAB:LAB-03', expected: 'Abre LAB-03' },
-  { file: 'lab-08', title: 'Bases de Datos', payload: 'SIGELAB:LAB:LAB-08', expected: 'Abre LAB-08' },
-  { file: 'unknown-lab', title: 'Laboratorio no registrado', payload: 'SIGELAB:LAB:LAB-99', expected: 'Muestra laboratorio no registrado' },
-  { file: 'invalid', title: 'Código ajeno a SIGELAB', payload: 'https://example.com', expected: 'Rechaza el código' },
+  { file: 'lab-01', title: 'Ingeniería de Software A', payload: 'LABFIS:LAB:LAB-01', expected: 'Abre LAB-01' },
+  { file: 'lab-03', title: 'Redes y Conectividad', payload: 'LABFIS:LAB:LAB-03', expected: 'Abre LAB-03' },
+  { file: 'lab-08', title: 'Bases de Datos', payload: 'LABFIS:LAB:LAB-08', expected: 'Abre LAB-08' },
+  { file: 'unknown-lab', title: 'Laboratorio no registrado', payload: 'LABFIS:LAB:LAB-99', expected: 'Muestra laboratorio no registrado' },
+  { file: 'invalid', title: 'Código ajeno a LABFIS', payload: 'https://example.com', expected: 'Rechaza el código' },
 ]
 await mkdir(output, { recursive: true })
 for (const example of examples) {

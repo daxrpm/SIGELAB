@@ -4,7 +4,8 @@ import { DEMO, login } from './helpers'
 for (const [role, email, destination] of [
   ['student', DEMO.student, '/laboratories'],
   ['professor', DEMO.prof, '/laboratories'],
-  ['admin', DEMO.admin, '/admin/requests'],
+  ['lab_manager', DEMO.manager, '/admin'],
+  ['admin', DEMO.admin, '/admin'],
 ]) {
   test(`authenticated HTML renders after redirect and direct reload: ${role}`, async ({ page }) => {
     await login(page, email)

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { DEMO, login, shot } from './helpers'
+import { DEMO, login, shot, signIn } from './helpers'
 
 test.describe('Estudiante · HU-01 / HU-02', () => {
   test.beforeEach(async ({ page }) => { await login(page, DEMO.student) })
@@ -54,12 +54,6 @@ test.describe('Estudiante · HU-01 / HU-02', () => {
     await page.goto('/admin/reservations'); await expect(page.getByText('No tienes permisos para esta sección')).toBeVisible()
   })
 
-  test('rutas protegidas: sin sesión redirige a /login y se cierra sesión', async ({ page, context }) => {
-    await page.getByLabel('Cerrar sesión').click()
-    await expect(page).toHaveURL(/\/login/)
-    await page.goto('/laboratories'); await expect(page).toHaveURL(/\/login/)
-    await context.clearCookies()
-  })
 })
 
 test('login: credenciales inválidas muestran error', async ({ page }) => {
@@ -68,4 +62,12 @@ test('login: credenciales inválidas muestran error', async ({ page }) => {
   await page.getByLabel('Contraseña').fill('incorrecta-123')
   await page.getByRole('button', { name: 'Ingresar' }).click()
   await expect(page.getByText('Credenciales inválidas.')).toBeVisible()
+})
+
+test('las rutas privadas piden ingresar y cerrar sesión termina el acceso', async ({ page }) => {
+  for (const path of ['/modules', '/my-requests', '/admin', '/admin/users', '/cuenta']) { await page.goto(path); await expect(page).toHaveURL(/\/login/) }
+  await signIn(page, DEMO.student)
+  await page.getByLabel('Cerrar sesión').click()
+  await expect(page).toHaveURL(/\/login/)
+  await page.goto('/modules'); await expect(page).toHaveURL(/\/login/)
 })

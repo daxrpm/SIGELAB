@@ -39,10 +39,12 @@ describe('LIVE · auth & roles', () => {
     const u = (await prof.auth.getUser()).data.user!
     expect((await prof.from('profiles').select('role').eq('id', u.id).single()).data!.role).toBe('professor')
   })
-  it('anonymous visitors get nothing', async () => {
+  it('anonymous visitors only read the public catalogue', async () => {
     const a = anonClient()
-    expect((await a.from('labs').select('id')).data ?? []).toHaveLength(0)
-    expect((await a.rpc('get_availability', { p_date: D })).error).toBeTruthy()
+    expect((await a.from('labs').select('id, is_visible')).data!.every((l) => l.is_visible)).toBe(true)
+    for (const table of ['profiles', 'reservation_requests', 'notifications', 'audit_log', 'class_schedules']) expect((await a.from(table).select('*')).data ?? []).toHaveLength(0)
+    const cells = (await a.rpc('get_availability', { p_date: D })).data as { reserved_code: string | null }[]
+    expect(cells.every((c) => c.reserved_code === null)).toBe(true)
   })
 })
 

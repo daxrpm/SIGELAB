@@ -20,6 +20,7 @@ const USERS = [
   { email: 'ana.martinez@epn.edu.ec', name: 'Ana Martínez', role: 'student' },
   { email: 'carla.mendoza@epn.edu.ec', name: 'Ing. Carla Mendoza', role: 'professor' },
   { email: 'diego.salazar@epn.edu.ec', name: 'Ing. Diego Salazar', role: 'professor' },
+  { email: 'lucia.andrade@epn.edu.ec', name: 'Ing. Lucía Andrade', role: 'lab_manager' },
   { email: 'jorge.vasconez@epn.edu.ec', name: 'Jorge Vásconez', role: 'admin' },
 ]
 
@@ -49,6 +50,7 @@ async function main() {
   const carla = await signedIn('carla.mendoza@epn.edu.ec')
   const diego = await signedIn('diego.salazar@epn.edu.ec')
   const jorge = await signedIn('jorge.vasconez@epn.edu.ec')
+  for (const u of USERS) { const { error } = await (await signedIn(u.email)).rpc('accept_privacy'); if (error) throw error }
   // Idempotency: never duplicate or overwrite requests. Seed requests only into an empty table (admin sees all rows).
   const { count, error: countErr } = await jorge.from('reservation_requests').select('id', { count: 'exact', head: true })
   if (countErr) throw countErr

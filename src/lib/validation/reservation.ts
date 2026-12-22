@@ -16,11 +16,6 @@ export function capacityError(attendees: number, capacity: number): string | nul
   return attendees > capacity ? `El número de asistentes (${attendees}) supera la capacidad del laboratorio (${capacity}).` : null
 }
 
-export const rejectionSchema = z.object({
-  requestId: z.string().uuid(),
-  reason: z.string().trim().min(1, 'Debes indicar el motivo del rechazo').max(500),
-})
-
 export function fieldErrors(err: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {}
   for (const i of err.issues) { const k = String(i.path[0] ?? '_'); if (!out[k]) out[k] = i.message }

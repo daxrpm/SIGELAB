@@ -17,3 +17,12 @@
 - **Ganchos de QA `?__empty=1`** solo fuera de producción, para verificar estados vacíos con las páginas reales.
 - **Código `SOL-AAAA-NNNN`:** el año es el de la fecha reservada (no el de registro). Mejora posible.
 - **Contraste:** `gray-400/500` de Tailwind se oscurecen en `globals.css` para cumplir WCAG AA.
+
+## 2026-12-21 · Panel de gestión
+- **Estudiantes sin cuenta:** los horarios no contienen datos personales y así el QR abre algo útil para cualquiera.
+- **Invitación con enlace copiable, sin proveedor de correo:** Supabase limita su correo de pruebas y el proyecto no tiene SMTP. El token viaja en el fragmento de la URL y se consume al enviar el formulario, no al abrir el enlace.
+- **Recordatorios en la app y archivo `.ics`:** avisan aunque la app esté cerrada (calendario) sin contratar un servicio de envío.
+- **El gestor oculta y el administrador elimina** laboratorios y reservas: eliminar borra historial.
+- **Importaciones de todo o nada:** un archivo con un error no cambia nada y se indica la fila.
+- **Escanear QR** ya funciona y es público (reemplaza la decisión inicial de mostrarlo deshabilitado).
+- **Laboratorios sin fuente confiable** quedan ocultos y con una nota hasta que alguien confirme aula y capacidad.
