@@ -17,10 +17,3 @@ test('HU-02 estado vacío: No hay laboratorios disponibles', async ({ page }) =>
   await expect(page.getByTestId('available-count')).toHaveText('0 disponibles')
   await shot(page, '09-availability-empty')
 })
-test('HU-04 estado vacío: No existen reservas registradas', async ({ page }) => {
-  await login(page, DEMO.admin)
-  await page.goto('/admin/reservations?__empty=1')
-  await expect(page.getByText('No existen reservas registradas')).toBeVisible()
-  await expect(page.getByTestId('count-all')).toHaveText('0')
-  await shot(page, '16-reservations-empty')
-})

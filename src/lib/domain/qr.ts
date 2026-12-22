@@ -1,9 +1,18 @@
 type ParsedQr = { ok: true; code: string } | { ok: false; error: string }
 
+const LAB_CODE = /^LAB-\d{2,3}$/
+export const isLabCode = (value: string) => LAB_CODE.test(value)
+/** Printed QRs hold this public address, so any phone camera opens it without the app or an account. */
+export const labUrl = (origin: string, code: string) => `${origin}/laboratories/${code}`
+
+/** Accepts the public URL and the text codes already printed (LABFIS and the former SIGELAB prefix). */
 export function parseLabQr(value: unknown): ParsedQr {
-  if (typeof value !== 'string' || value.length > 128) return { ok: false, error: 'Este QR no pertenece a un laboratorio de SIGELAB.' }
-  const match = /^SIGELAB:LAB:(LAB-(?:0[1-9]|[1-9][0-9]))$/.exec(value.trim())
-  return match ? { ok: true, code: match[1] } : { ok: false, error: 'Este QR no pertenece a un laboratorio de SIGELAB.' }
+  const invalid: ParsedQr = { ok: false, error: 'Este QR no pertenece a un laboratorio de LABFIS.' }
+  if (typeof value !== 'string' || value.length > 200) return invalid
+  const text = value.trim()
+  const code = /^(?:LABFIS|SIGELAB):LAB:(LAB-\d{2,3})$/.exec(text)?.[1] ?? /^https?:\/\/[^/?#\s]+\/laboratories\/(LAB-\d{2,3})$/.exec(text)?.[1]
+  // Only the code is used: the scanner never navigates to the scanned address.
+  return code && !/^LAB-0+$/.test(code) ? { ok: true, code } : invalid
 }
 
 export function cameraErrorMessage(error: unknown): string {

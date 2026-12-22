@@ -18,7 +18,7 @@ beforeAll(async () => {
 
 describe('HU-01 labs', () => {
   it('lists all labs with full info', async () => {
-    const r = await as(db, IDS.student, () => db.query<any>(`select * from public.labs where code='LAB-03'`))
+    const r = await as(db, IDS.student, () => db.query<any>(`select id, code, name, building, floor, room, capacity, computers_count, has_projector, software from public.labs where code='LAB-03'`))
     expect(r.rows[0]).toMatchObject({ capacity: 24, computers_count: 12, has_projector: true })
   })
   it('keeps unregistered characteristics as NULL', async () => {

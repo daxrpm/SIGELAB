@@ -1,12 +1,10 @@
 'use server'
-
-import { requireUser } from '@/lib/auth'
 import { parseLabQr } from '@/lib/domain/qr'
 import { createClient } from '@/lib/supabase/server'
 import type { ActionResult } from '@/types'
 
+/** Public: it only answers whether a visible laboratory exists. */
 export async function resolveLabQrAction(raw: unknown): Promise<ActionResult<{ href: string }>> {
-  await requireUser()
   const parsed = parseLabQr(raw)
   if (!parsed.ok) return parsed
   const db = await createClient()

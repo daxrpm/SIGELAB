@@ -2,9 +2,8 @@ import Link from '@/components/navigation-link'
 import Form from 'next/form'
 import { ChevronRight, Code2, Cpu, FlaskConical, Monitor, Network, Search, Server, Users, Video, Brain, Database } from 'lucide-react'
 import { AppShell } from '@/components/app-shell'
-import { LabTabs } from '@/components/lab-tabs'
 import { EmptyState } from '@/components/ui'
-import { requireUser } from '@/lib/auth'
+import { getViewer } from '@/lib/auth'
 import { filterLabs, locationLabel, needsLaptop, type LabFilter } from '@/lib/domain/laboratories'
 import { createClient } from '@/lib/supabase/server'
 import { listLabs } from '@/services/labs'
@@ -23,7 +22,7 @@ function LabIcon({ name }: { name: string }) {
 const FILTERS: [LabFilter, string][] = [['all', 'Todos'], ['computers', 'Con computadoras'], ['laptop', 'Lleva laptop']]
 
 export default async function LaboratoriesPage({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string; __empty?: string }> }) {
-  const user = await requireUser()
+  const user = await getViewer()
   const sp = await searchParams
   const filter = (FILTERS.some(([k]) => k === sp.filter) ? sp.filter : 'all') as LabFilter
   const q = sp.q ?? ''
@@ -33,8 +32,7 @@ export default async function LaboratoriesPage({ searchParams }: { searchParams:
   const href = (f: LabFilter) => `/laboratories?${new URLSearchParams({ ...(q ? { q } : {}), filter: f })}`
 
   return (
-    <AppShell user={user} title={user.role === 'student' ? 'Laboratorios' : 'Gestión de espacios'}>
-      {user.role !== 'student' && <LabTabs active="labs" />}
+    <AppShell user={user} title="Laboratorios">
       <Form action="/laboratories" className="mx-4 mt-4 flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 focus-within:ring-2 focus-within:ring-brand/30" role="search">
         <Search size={16} className="text-gray-400" />
         <input name="q" defaultValue={q} placeholder="Laboratorio, aula o software" aria-label="Buscar laboratorio" className="w-full py-2.5 text-sm outline-none" />
@@ -42,7 +40,7 @@ export default async function LaboratoriesPage({ searchParams }: { searchParams:
       </Form>
       <div className="mt-3 filter-strip flex gap-2 overflow-x-auto px-4">
         {FILTERS.map(([k, label]) => (
-          <Link key={k} href={href(k)} aria-current={filter === k} className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${filter === k ? 'border-brand bg-brand text-white' : 'border-gray-200 bg-white'}`}>{label}</Link>
+          <Link key={k} href={href(k)} aria-current={filter === k} className="chip">{label}</Link>
         ))}
       </div>
       <div className="mt-4 flex items-baseline justify-between px-4">

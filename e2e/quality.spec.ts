@@ -3,9 +3,10 @@ import AxeBuilder from '@axe-core/playwright'
 import { DEMO, login } from './helpers'
 
 const PAGES: Record<string, string[]> = {
-  [DEMO.student]: ['/modules', '/laboratories', '/availability', '/notifications', '/scan', '/scan/examples'],
+  [DEMO.student]: ['/modules', '/laboratories', '/availability', '/notifications', '/scan', '/cuenta', '/laboratories/LAB-01', '/horarios', '/horarios/LAB-01', '/privacidad'],
   [DEMO.prof]: ['/laboratories', '/availability', '/reservations/new', '/my-requests', '/notifications'],
-  [DEMO.admin]: ['/admin/requests', '/admin/reservations'],
+  [DEMO.manager]: ['/admin', '/admin/requests', '/admin/reservations', '/admin/reservations/new', '/admin/laboratories', '/admin/laboratories/new', '/admin/schedules', '/admin/subjects', '/admin/blocks', '/scan/examples'],
+  [DEMO.admin]: ['/admin', '/admin/users', '/admin/rules', '/admin/audit'],
 }
 
 async function audit(page: Page, path: string) {

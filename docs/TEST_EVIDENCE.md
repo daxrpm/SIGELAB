@@ -1,4 +1,17 @@
-# Evidencias de pruebas (ejecución real, 2026-11-21)
+# Evidencias de pruebas
+
+## 2026-12-21 · Panel de gestión
+| Capa | Contra qué corrió | Resultado |
+|---|---|---|
+| TypeScript | | sin errores |
+| Unitarias y base de datos (PGlite, migraciones 01 a 12) | local | **149/149** |
+| Navegador (Playwright, build de producción) | Supabase local con las mismas migraciones | **53/53**, más 2 estados vacíos en desarrollo |
+| Accesibilidad (axe, WCAG A/AA) | Todas las pantallas de cada rol, a 390 px | 0 críticas o serias |
+| Build de Cloudflare y Worker local | lectura del proyecto real | páginas públicas 200, `/admin` redirige a `/login` |
+
+No verificado: el Worker desplegado, `invite-user` en el proyecto real con una cuenta de verdad, otros navegadores y carga.
+
+## 2026-11-21
 
 Las pruebas están separadas por capa. **Cada una se ejecutó y sus resultados son los reales.**
 

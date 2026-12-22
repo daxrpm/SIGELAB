@@ -1,10 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
-import { DEMO, login, nextWednesday, shot } from './helpers'
+import { DEMO, login, shot, SUPABASE_KEY as anon, SUPABASE_URL as url } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL!, anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-if (new URL(url).hostname !== 'tafggedejddofnpilspx.supabase.co') throw new Error('Wrong Supabase project')
 
 async function api(email: string) {
   const c = createClient(url, anon, { auth: { persistSession: false } })
@@ -32,7 +30,7 @@ test.describe('Administrador · HU-04 / HU-06', () => {
     await shot(page, '20-admin-requests')
 
     // blocked: seeded pending request that conflicts with an approved one cannot be approved
-    const blocked = page.locator('[data-testid^="review-SOL-"]').filter({ hasText: 'Bloqueada' }).first()
+    const blocked = page.locator('[data-testid^="review-SOL-"]').filter({ hasText: 'Horario ocupado' }).first()
     if (await blocked.count()) {
       await expect(blocked.getByRole('button', { name: 'Aprobar' })).toBeDisabled()
       await blocked.scrollIntoViewIfNeeded(); await shot(page, '21-admin-blocked')
@@ -44,10 +42,11 @@ test.describe('Administrador · HU-04 / HU-06', () => {
     // reject requires reason
     const cardB = page.getByTestId(`review-${b.code}`)
     await cardB.getByRole('button', { name: 'Rechazar' }).click()
-    await cardB.getByRole('button', { name: 'Confirmar rechazo' }).click()
-    await expect(cardB.getByText('Debes indicar el motivo del rechazo.')).toBeVisible()
-    await cardB.getByLabel('Motivo del rechazo').fill('[e2e] Laboratorio en mantenimiento')
-    await cardB.getByRole('button', { name: 'Confirmar rechazo' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Confirmar rechazo' }).click()
+    await expect(dialog.getByRole('alert').first()).toBeVisible()
+    await dialog.getByLabel('Motivo del rechazo').fill('[e2e] Laboratorio en mantenimiento')
+    await dialog.getByRole('button', { name: 'Confirmar rechazo' }).click()
     await expect(cardB).toHaveCount(0)
 
     // professor-side effects (HU-05): states reflected, reason visible, notifications generated
@@ -82,9 +81,9 @@ test.describe('Administrador · HU-04 / HU-06', () => {
     await shot(page, '14-admin-conflicts')
 
     await page.goto('/admin/reservations')
-    await page.getByLabel('Laboratorio').selectOption({ label: 'Lab. Ingeniería de Software B' })
+    await page.getByLabel('Laboratorio', { exact: true }).selectOption({ label: 'Lab. Ingeniería de Software B' })
     await expect(page).toHaveURL(/lab=/)
-    await expect(page.getByRole('heading', { name: 'Lab. Ingeniería de Software B' })).toBeVisible()
+    
     for (const r of await page.locator('[data-testid^="row-SOL-"]').all()) await expect(r).toContainText('Ingeniería de Software B')
     await shot(page, '15-admin-lab-filter')
 

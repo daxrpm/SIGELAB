@@ -1,7 +1,21 @@
-# SIGELAB · Gestión de espacios (Lab-fis · FIS · Grupo 7)
+# LABFIS (SIGELAB) · Gestión de espacios (Lab-fis · FIS · Grupo 7)
 
 Módulo web para consultar laboratorios, ver su disponibilidad, solicitar reservas y gestionarlas.
 Stack: **Next.js 16 · TypeScript · Tailwind CSS 4 · HeroUI 3 · Supabase (Auth + PostgreSQL + RLS)**.
+
+**Panel de gestión · 2026-12-21:** administrador y gestor con todas las operaciones, consulta pública sin cuenta, horarios imprimibles con QR, documentos de respaldo, invitaciones y auditoría. Seguridad revisada en [`docs/SECURITY_REVIEW_2026-12-21.md`](docs/SECURITY_REVIEW_2026-12-21.md).
+
+## Quién puede hacer qué
+| Operación | Visitante | Docente | Gestor | Administrador |
+|---|:-:|:-:|:-:|:-:|
+| Ver laboratorios visibles, disponibilidad y horarios; escanear QR | ✓ | ✓ | ✓ | ✓ |
+| Solicitar reservas, adjuntar PDF, cancelar, agregar al calendario | | ✓ | | |
+| Aprobar, rechazar, pedir respaldo, asignar, mover y cancelar reservas; exportar CSV | | | ✓ | ✓ |
+| Crear, editar y ocultar laboratorios; horarios, carreras, materias (con importación CSV) y bloqueos | | | ✓ | ✓ |
+| Eliminar laboratorios y reservas | | | | ✓ |
+| Usuarios (invitar, rol, desactivar, eliminar), bloque cultural y auditoría | | | | ✓ |
+
+Los estudiantes no necesitan cuenta. Nadie se registra solo desde la aplicación: el administrador crea un enlace de un solo uso en **Usuarios** y lo envía por su propio correo.
 
 **Actualización 2026-11-22:** navegación con feedback inmediato, skeletons por pantalla, búsquedas sin recarga completa y lector QR funcional. Evidencia y límites en [`docs/IMPLEMENTATION_2026-11-22.md`](docs/IMPLEMENTATION_2026-11-22.md).
 
@@ -12,11 +26,11 @@ Stack: **Next.js 16 · TypeScript · Tailwind CSS 4 · HeroUI 3 · Supabase (Aut
 ## Probar el lector QR
 - Abre **Escanear QR** desde la navegación inferior. La cámara necesita **HTTPS o localhost**; si no está disponible, usa **Subir imagen**.
 - Los [QRs sintéticos](public/qr/manifest.json) están también en `/scan/examples`: LAB-01, LAB-03, LAB-08, un laboratorio inexistente y un código inválido. Descárgalos o muéstralos en otra pantalla.
-- El formato `SIGELAB:LAB:LAB-03` se interpreta en el lector de esta app y abre el detalle del laboratorio. No crea reservas ni cambia estados.
+- El QR impreso (`/horarios/LAB-03`) es un enlace a `/laboratories/LAB-03`: cualquier cámara lo abre, sin cuenta. El lector también acepta los códigos anteriores `LABFIS:LAB:` y `SIGELAB:LAB:`.
 - `npm run qr:generate` regenera los cinco PNG sin conectarse a la base.
 - Para la demo con rendimiento de producción: `npm run build` y luego `npm start`. `next dev` incluye compilación y herramientas de desarrollo.
 
-**Base de datos:** aplicar `supabase/migrations/20261122000005_review_fixes.sql` en el proyecto Supabase para activar las correcciones de roles, contador y aprobaciones vencidas. La migración fue probada localmente; no se ejecutó contra la base remota durante este trabajo.
+**Base de datos:** aplica `supabase/migrations` en orden y despliega la función `supabase/functions/invite-user` (la usa **Usuarios**). En el proyecto real ya están aplicadas hasta la 12.
 
 > **Estado:** HU-01 a HU-06 implementadas y verificadas contra el proyecto Supabase SIGELAB real (PostgreSQL + Auth + RLS). Resultados reales y limitaciones en [`docs/TEST_EVIDENCE.md`](docs/TEST_EVIDENCE.md). Pendiente de tu parte: subir a GitHub y desplegar.
 
@@ -40,7 +54,7 @@ src/lib/supabase/   Clientes SSR y refresco de sesión (proxy.ts)
 src/services/       Acceso a datos (reciben el cliente Supabase; RLS aplica siempre)
 src/actions/        Server Actions (verifican rol en servidor y llaman a RPC)
 supabase/migrations Esquema, funciones transaccionales y RLS
-supabase/seed.sql   Catálogo demo de 8 laboratorios
+supabase/seed.sql   Catálogo demo para una base local
 scripts/seed-demo.ts Usuarios y solicitudes demo (solo contra el proyecto NUEVO)
 tests/db            Integración: migraciones reales sobre PostgreSQL local (PGlite)
 tests/unit          Unitarias: dominio y validación
@@ -57,7 +71,7 @@ npm run check:env              # valida el .env.local sin imprimir secretos
 npm run seed:demo              # cuentas y solicitudes demo (idempotente)
 npm run dev                    # http://localhost:3000
 ```
-Cuentas demo (contraseña = `DEMO_PASSWORD` de tu `.env.local`): `ana.martinez@` (estudiante), `carla.mendoza@` y `diego.salazar@` (docentes), `jorge.vasconez@` (administrador), dominio `epn.edu.ec`.
+Cuentas demo (contraseña = `DEMO_PASSWORD` de tu `.env.local`): `ana.martinez@` (estudiante), `carla.mendoza@` y `diego.salazar@` (docentes), `lucia.andrade@` (gestora), `jorge.vasconez@` (administrador), dominio `epn.edu.ec`.
 
 ## Pruebas
 | Comando | Qué ejecuta |
@@ -65,7 +79,7 @@ Cuentas demo (contraseña = `DEMO_PASSWORD` de tu `.env.local`): `ana.martinez@`
 | `npm run lint` | TypeScript |
 | `npm test` | Unitarias + PostgreSQL local (PGlite), sin red |
 | `npm run test:live` | API contra Supabase real (requiere `.env.local` y seed) |
-| `npm run test:e2e` | Navegador (Playwright/Chromium; primera vez: `npx playwright install chromium`) |
+| `npm run test:e2e` | Navegador (Playwright). Crea y borra datos: **solo corre contra un Supabase local** (`npx supabase start`) |
 | `npm run verify:supabase` | Verificación de solo lectura del proyecto |
 
 ## Subir a GitHub

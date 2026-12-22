@@ -24,7 +24,7 @@ export function StatusChip({ status }: { status: RequestStatus }) {
 export function ConflictChip({ blocked }: { blocked?: boolean }) {
   return (
     <span data-testid="conflict-chip" className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
-      <AlertTriangle size={12} />{blocked ? 'Bloqueada' : 'Conflicto'}
+      <AlertTriangle size={12} />{blocked ? 'Horario ocupado' : 'Con conflicto'}
     </span>
   )
 }
@@ -33,11 +33,11 @@ export const SLOT_STYLE: Record<SlotStatus, string> = {
   free: 'bg-white border-gray-200 text-gray-900',
   requested: 'bg-orange-50 border-orange-200 text-orange-700',
   reserved: 'bg-red-50 border-red-300 text-red-700',
-  class: 'bg-gray-100 border-gray-200 text-gray-400',
-  unavailable: 'bg-gray-100 border-gray-200 text-gray-400',
+  class: 'bg-gray-100 border-gray-200 text-gray-600',
+  unavailable: 'bg-gray-100 border-gray-200 text-gray-600',
 }
 export const SLOT_TEXT_STYLE: Record<SlotStatus, string> = {
-  free: 'text-green-700', requested: 'text-orange-600', reserved: 'text-red-600', class: 'text-red-500', unavailable: 'text-gray-500',
+  free: 'text-green-700', requested: 'text-orange-700', reserved: 'text-red-700', class: 'text-gray-600', unavailable: 'text-gray-600',
 }
 export const slotStatusText = (s: SlotStatus) => SLOT_STATUS_LABEL[s]
 
@@ -69,3 +69,25 @@ export function Notice({ tone, title, children }: { tone: 'warning' | 'info' | '
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return <Link href={href} className="inline-flex h-10 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white">{children}</Link>
 }
+
+/** Section title with its actions on the right. */
+export function SectionHeader({ title, description, children }: { title: string; description?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
+      <div className="min-w-0"><h2 className="text-lg font-bold">{title}</h2>{description && <p className="max-w-prose text-sm text-gray-600">{description}</p>}</div>
+      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+    </div>
+  )
+}
+export function Pagination({ page, total, size, hrefFor }: { page: number; total: number; size: number; hrefFor: (page: number) => string }) {
+  const pages = Math.max(1, Math.ceil(total / size))
+  if (pages === 1) return null
+  return (
+    <nav aria-label="Páginas" className="flex items-center justify-between gap-3 px-4 py-4 text-sm">
+      {page > 1 ? <Link href={hrefFor(page - 1)} className="btn btn-plain">Anterior</Link> : <span />}
+      <span>Página {page} de {pages}</span>
+      {page < pages ? <Link href={hrefFor(page + 1)} className="btn btn-plain">Siguiente</Link> : <span />}
+    </nav>
+  )
+}
+export const readPage = (value: string | undefined) => { const n = Number(value); return Number.isSafeInteger(n) && n > 0 && n <= 10_000 ? n : 1 }

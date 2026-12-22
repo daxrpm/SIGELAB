@@ -11,7 +11,7 @@ import { createQrDecoder } from '@/lib/qr/decode'
 
 type State = 'idle' | 'starting' | 'scanning' | 'reading' | 'resolving'
 
-export function QrScanner() {
+export function QrScanner({ showExamples }: { showExamples: boolean }) {
   const router = useRouter()
   const video = useRef<HTMLVideoElement>(null)
   const controller = useRef<AbortController | null>(null)
@@ -123,7 +123,7 @@ export function QrScanner() {
         <input type="file" accept="image/*" aria-label="Subir imagen del QR" disabled={busy} className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void readFile(file) }} />
       </label>
     </div>
-    <div className="border-t border-gray-200 pt-4 text-sm"><p className="text-gray-600">¿Quieres probarlo sin un código impreso?</p><Link href="/scan/examples" className="mt-2 inline-flex min-h-10 items-center font-semibold text-brand">Ver QRs de prueba →</Link></div>
+    {showExamples && <div className="border-t border-gray-200 pt-4 text-sm"><p className="text-gray-600">¿Quieres probarlo sin un código impreso?</p><Link href="/scan/examples" className="mt-2 inline-flex min-h-10 items-center font-semibold text-brand">Ver QRs de prueba</Link></div>}
     <p className="text-xs leading-relaxed text-gray-500">El escaneo se realiza en tu dispositivo. Las imágenes de la cámara no se suben al servidor.</p>
   </div>
 }

@@ -30,7 +30,9 @@ describe('review regressions', () => {
       const lab = await labId(db, 'LAB-08')
       const result = await as(db, IDS.prof, () => db.query<{ id: string }>(`select * from public.create_reservation_request($1,$2,1::smallint,'exam',1,'Expiration test')`, [lab, futureWednesday()]))
       const id = result.rows[0].id
+      await db.exec('alter table public.reservation_requests disable trigger reservation_requests_not_past')
       await db.query('update public.reservation_requests set date=public.today_local()-1 where id=$1', [id])
+      await db.exec('alter table public.reservation_requests enable trigger reservation_requests_not_past')
       await expect(as(db, IDS.admin, () => db.query('select * from public.approve_reservation_request($1)', [id]))).rejects.toThrow('PAST_DATE')
     } finally { await db.close() }
   })
